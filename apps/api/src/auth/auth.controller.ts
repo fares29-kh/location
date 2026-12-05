@@ -279,7 +279,12 @@ export class AuthController {
   }
 
   private context(request: Request): RequestContext {
-    return getRequestContext(request, this.config.APP_DOMAIN);
+    const ctx = getRequestContext(request, this.config.APP_DOMAIN);
+    // Mobile app = portail client (évite le handoff web quand Host = IP LAN).
+    if (this.isMobilePlatform(request)) {
+      return { ...ctx, portal: 'client' };
+    }
+    return ctx;
   }
 
   private isMobilePlatform(request: Request): boolean {

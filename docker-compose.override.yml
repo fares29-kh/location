@@ -1,0 +1,6 @@
+# Local override: expose API on host:4000 for Expo / téléphone physique.
+# Auto-merged by `docker compose`. Do not use in production VPS.
+services:
+  api:
+    ports:
+      - '4000:4000'
