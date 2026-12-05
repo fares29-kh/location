@@ -117,7 +117,11 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResult> {
-    return this.respond(await this.auth.verifySignup(body, this.context(request)), response);
+    return this.respond(
+      await this.auth.verifySignup(body, this.context(request)),
+      response,
+      request,
+    );
   }
 
   @Public()
@@ -132,7 +136,11 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResult> {
-    return this.respond(await this.auth.loginWithPassword(body, this.context(request)), response);
+    return this.respond(
+      await this.auth.loginWithPassword(body, this.context(request)),
+      response,
+      request,
+    );
   }
 
   @Public()
@@ -147,7 +155,11 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResult> {
-    return this.respond(await this.auth.loginWithOtp(body, this.context(request)), response);
+    return this.respond(
+      await this.auth.loginWithOtp(body, this.context(request)),
+      response,
+      request,
+    );
   }
 
   @Public()
@@ -190,28 +202,53 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResult> {
-    return this.respond(await this.auth.handoff(body.code, this.context(request)), response);
+    return this.respond(
+      await this.auth.handoff(body.code, this.context(request)),
+      response,
+      request,
+    );
   }
 
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Renouvelle la session (rotation du refresh token en cookie)' })
+  @ApiOperation({ summary: 'Renouvelle la session (rotation du refresh token)' })
   @ApiOkResponse({ type: CurrentUserDto })
   async refresh(
+    @Body() body: { refreshToken?: string },
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<CurrentUser> {
-    const refreshToken = readRefreshToken(request.cookies);
+  ): Promise<CurrentUser | AuthResult> {
+    const isMobile = this.isMobilePlatform(request);
+
+    // Mobile : refreshToken dans le body
+    // Web : refreshToken dans les cookies
+    const refreshToken = isMobile ? body.refreshToken : readRefreshToken(request.cookies);
+
     try {
       if (refreshToken === undefined) {
         throw new UnauthorizedException('Session absente.');
       }
+
       const { user, tokens } = await this.auth.refresh(refreshToken, this.context(request));
+
+      // Mobile : renvoyer les tokens dans le body
+      if (isMobile) {
+        return {
+          status: 'authenticated',
+          user,
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+        };
+      }
+
+      // Web : cookies httpOnly (comportement actuel)
       setSessionCookies(response, tokens, this.config);
       return user;
     } catch (error) {
-      clearSessionCookies(response, this.config);
+      if (!isMobile) {
+        clearSessionCookies(response, this.config);
+      }
       throw error;
     }
   }
@@ -245,10 +282,26 @@ export class AuthController {
     return getRequestContext(request, this.config.APP_DOMAIN);
   }
 
-  private respond(outcome: LoginOutcome, response: Response): AuthResult {
+  private isMobilePlatform(request: Request): boolean {
+    return request.headers['x-platform'] === 'mobile';
+  }
+
+  private respond(outcome: LoginOutcome, response: Response, request: Request): AuthResult {
     if (outcome.status === 'redirect') {
       return outcome;
     }
+
+    // Mobile : renvoyer les tokens dans le body au lieu des cookies
+    if (this.isMobilePlatform(request)) {
+      return {
+        status: 'authenticated',
+        user: outcome.user,
+        accessToken: outcome.tokens.accessToken,
+        refreshToken: outcome.tokens.refreshToken,
+      };
+    }
+
+    // Web : comportement actuel avec cookies httpOnly
     setSessionCookies(response, outcome.tokens, this.config);
     return { status: 'authenticated', user: outcome.user };
   }

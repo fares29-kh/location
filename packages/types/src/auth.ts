@@ -266,9 +266,15 @@ export type OtpDispatch = z.infer<typeof otpDispatchSchema>;
 /**
  * Résultat d'une connexion : session ouverte sur le portail courant, ou redirection
  * vers le portail du rôle via un code de transfert à usage unique.
+ * Pour mobile : accessToken et refreshToken sont inclus dans le body.
  */
 export const authResultSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('authenticated'), user: currentUserSchema }),
+  z.object({
+    status: z.literal('authenticated'),
+    user: currentUserSchema,
+    accessToken: z.string().optional(), // Mobile only
+    refreshToken: z.string().optional(), // Mobile only
+  }),
   z.object({
     status: z.literal('redirect'),
     portal: portalSchema,
