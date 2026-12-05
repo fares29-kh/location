@@ -17,7 +17,6 @@ export default function SignupScreen() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const {
     control,
@@ -46,10 +45,10 @@ export default function SignupScreen() {
 
       try {
         await authApi.signup(data);
-        setSuccess(true);
-        setTimeout(() => {
-          router.replace('/login');
-        }, 2000);
+        router.replace({
+          pathname: '/verify-otp',
+          params: { email: data.email },
+        });
       } catch (err: unknown) {
         setError(getErrorMessage(err));
       } finally {
@@ -57,17 +56,6 @@ export default function SignupScreen() {
       }
     })();
   };
-
-  if (success) {
-    return (
-      <View style={[styles.container, styles.center]}>
-        <Text variant="headlineMedium">Inscription réussie !</Text>
-        <Text variant="bodyMedium" style={styles.successText}>
-          Un code de vérification a été envoyé à votre email.
-        </Text>
-      </View>
-    );
-  }
 
   return (
     <KeyboardAvoidingView
@@ -268,11 +256,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  center: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
   scroll: {
     flexGrow: 1,
   },
@@ -287,11 +270,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginBottom: 32,
-    textAlign: 'center',
-    color: '#666',
-  },
-  successText: {
-    marginTop: 16,
     textAlign: 'center',
     color: '#666',
   },

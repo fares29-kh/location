@@ -3,39 +3,65 @@
  */
 
 import type { OfferSearch } from '@drivetn/types';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Searchbar, Text } from 'react-native-paper';
+import { ActivityIndicator, Button, Searchbar, Text, TextInput } from 'react-native-paper';
 
 import { OfferCard } from '@/components/OfferCard';
 import { useOffers } from '@/hooks/useOffers';
 
 export default function SearchScreen() {
   const [location, setLocation] = useState('');
-  const [submittedLocation, setSubmittedLocation] = useState('');
+  const [pickup, setPickup] = useState('');
+  const [returnDate, setReturnDate] = useState('');
+  const [filters, setFilters] = useState<OfferSearch>({});
 
-  const filters = useMemo<OfferSearch>(() => {
-    const trimmed = submittedLocation.trim();
-    return trimmed.length > 0 ? { location: trimmed } : {};
-  }, [submittedLocation]);
+  const applyFilters = (): void => {
+    const next: OfferSearch = {};
+    const trimmedLocation = location.trim();
+    const trimmedPickup = pickup.trim();
+    const trimmedReturn = returnDate.trim();
+    if (trimmedLocation.length > 0) next.location = trimmedLocation;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmedPickup)) next.pickup = trimmedPickup;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmedReturn)) next.return = trimmedReturn;
+    setFilters(next);
+  };
 
   const { data, isLoading, isFetching, isError, refetch, error } = useOffers(filters);
   const offers = data?.offers ?? [];
 
   return (
     <View style={styles.container}>
-      <Searchbar
-        placeholder="Lieu (aéroport, ville...)"
-        value={location}
-        onChangeText={setLocation}
-        onSubmitEditing={() => {
-          setSubmittedLocation(location);
-        }}
-        onIconPress={() => {
-          setSubmittedLocation(location);
-        }}
-        style={styles.searchbar}
-      />
+      <View style={styles.filters}>
+        <Searchbar
+          placeholder="Lieu slug (ex: tunis-aeroport)"
+          value={location}
+          onChangeText={setLocation}
+          onSubmitEditing={applyFilters}
+          onIconPress={applyFilters}
+        />
+        <View style={styles.dates}>
+          <TextInput
+            label="Début YYYY-MM-DD"
+            mode="outlined"
+            dense
+            value={pickup}
+            onChangeText={setPickup}
+            style={styles.dateInput}
+          />
+          <TextInput
+            label="Fin YYYY-MM-DD"
+            mode="outlined"
+            dense
+            value={returnDate}
+            onChangeText={setReturnDate}
+            style={styles.dateInput}
+          />
+        </View>
+        <Button mode="contained-tonal" onPress={applyFilters}>
+          Rechercher
+        </Button>
+      </View>
 
       {isLoading ? (
         <View style={styles.center}>
@@ -87,8 +113,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  searchbar: {
-    margin: 16,
+  filters: {
+    padding: 16,
+    gap: 10,
+  },
+  dates: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  dateInput: {
+    flex: 1,
   },
   list: {
     paddingHorizontal: 16,

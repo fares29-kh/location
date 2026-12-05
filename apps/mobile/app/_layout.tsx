@@ -1,13 +1,12 @@
 /**
- * Root layout with auth guard
- * Verifies session on mount and redirects based on auth state
+ * Root layout with auth guard + stack for detail screens
  */
 
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { Slot, useRouter, useSegments } from 'expo-router';
 
-import { Providers } from '@/components/Providers';
 import { authApi } from '@/api/auth';
+import { Providers } from '@/components/Providers';
 import { useAuthStore } from '@/stores/authStore';
 
 export default function RootLayout() {
@@ -15,14 +14,12 @@ export default function RootLayout() {
   const segments = useSegments();
   const router = useRouter();
 
-  // Check stored session on mount
   useEffect(() => {
     const checkSession = async (): Promise<void> => {
       try {
         const user = await authApi.me();
         setUser(user);
       } catch {
-        // No valid session
         setUser(null);
       }
     };
@@ -30,7 +27,6 @@ export default function RootLayout() {
     void checkSession();
   }, [setUser]);
 
-  // Redirect based on auth state
   useEffect(() => {
     if (isLoading) {
       return;
@@ -39,17 +35,21 @@ export default function RootLayout() {
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!isAuthenticated && !inAuthGroup) {
-      // Redirect to login if not authenticated
       router.replace('/login');
     } else if (isAuthenticated && inAuthGroup) {
-      // Redirect to app if authenticated
       router.replace('/(tabs)');
     }
   }, [isAuthenticated, isLoading, segments, router]);
 
   return (
     <Providers>
-      <Slot />
+      <Stack screenOptions={{ headerShown: true }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="vehicles/[id]" options={{ title: 'Véhicule' }} />
+        <Stack.Screen name="bookings/new" options={{ title: 'Réserver' }} />
+        <Stack.Screen name="bookings/[id]" options={{ title: 'Réservation' }} />
+      </Stack>
     </Providers>
   );
 }

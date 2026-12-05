@@ -3,17 +3,29 @@
  */
 
 import { formatMillimes, type Offer } from '@drivetn/types';
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Card, Chip, Text } from 'react-native-paper';
 
+import { useOfferStore } from '@/stores/offerStore';
+
 interface OfferCardProps {
   offer: Offer;
-  onPress?: () => void;
 }
 
-export function OfferCard({ offer, onPress }: OfferCardProps): React.JSX.Element {
+export function OfferCard({ offer }: OfferCardProps): React.JSX.Element {
+  const router = useRouter();
+  const setSelected = useOfferStore((s) => s.setSelected);
   const cover = offer.photos.at(0);
   const priceLabel = formatMillimes(offer.dailyRateMillimes, 'fr');
+
+  const onPress = (): void => {
+    setSelected(offer);
+    router.push({
+      pathname: '/vehicles/[id]',
+      params: { id: offer.vehicleId },
+    });
+  };
 
   return (
     <Card style={styles.card} onPress={onPress}>
