@@ -25,7 +25,7 @@ export default function SignupScreen() {
     setValue,
     watch,
   } = useForm<SignupInput>({
-    resolver: zodResolver(signupSchema),
+    resolver: zodResolver(signupSchema, undefined, { raw: true }),
     defaultValues: {
       firstName: '',
       lastName: '',

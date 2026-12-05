@@ -32,7 +32,7 @@ export default function ProfileScreen() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   const profileForm = useForm<UpdateProfileInput>({
-    resolver: zodResolver(updateProfileSchema),
+    resolver: zodResolver(updateProfileSchema, undefined, { raw: true }),
     values: {
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',

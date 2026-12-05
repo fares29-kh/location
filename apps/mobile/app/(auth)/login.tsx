@@ -26,7 +26,8 @@ export default function LoginScreen() {
     handleSubmit,
     formState: { errors },
   } = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
+    // raw: true keeps form values as typed input (needed for identifier transform)
+    resolver: zodResolver(loginSchema, undefined, { raw: true }),
     defaultValues: {
       identifier: '',
       password: '',
@@ -40,7 +41,7 @@ export default function LoginScreen() {
 
       try {
         const identifier =
-          typeof data.identifier === 'string' ? data.identifier : String(data.identifier);
+          typeof data.identifier === 'string' ? data.identifier.trim() : String(data.identifier);
         const result = await authApi.login(identifier, data.password);
 
         if (result.status === 'authenticated') {
@@ -116,10 +117,13 @@ export default function LoginScreen() {
                     secureTextEntry
                     autoCapitalize="none"
                     autoComplete="password"
+                    textContentType="password"
                   />
                   {errors.password ? (
                     <HelperText type="error" visible>
-                      {errors.password.message ?? ''}
+                      {errors.password.message === 'REQUIRED'
+                        ? 'Mot de passe requis'
+                        : (errors.password.message ?? '')}
                     </HelperText>
                   ) : null}
                 </>
@@ -134,7 +138,11 @@ export default function LoginScreen() {
 
             <Button
               mode="contained"
-              onPress={() => void handleSubmit(onSubmit)()}
+              onPress={() => {
+                void handleSubmit(onSubmit, () => {
+                  setError('Vérifiez l’email/téléphone et le mot de passe.');
+                })();
+              }}
               loading={isLoading}
               disabled={isLoading}
               style={styles.button}
