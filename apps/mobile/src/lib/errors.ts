@@ -20,6 +20,9 @@ export function getErrorMessage(error: unknown): string {
     if (error.response?.status === 401) {
       return 'Identifiant ou mot de passe incorrect.';
     }
+    if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+      return 'API injoignable. Sur téléphone, utilise l’IP du PC dans .env.local (pas localhost) et vérifie que l’API tourne.';
+    }
     if (error.message) {
       return error.message;
     }
