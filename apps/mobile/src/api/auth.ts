@@ -19,9 +19,9 @@ export const authApi = {
   /**
    * Login with email/phone and password
    */
-  login: async (email: string, password: string): Promise<AuthResult> => {
+  login: async (identifier: string, password: string): Promise<AuthResult> => {
     const { data } = await client.post<AuthResult>('/auth/login', {
-      email,
+      identifier,
       password,
     });
     return data;

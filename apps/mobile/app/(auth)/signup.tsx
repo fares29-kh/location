@@ -2,16 +2,16 @@
  * Signup screen
  */
 
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Text, TextInput, Button, HelperText, SegmentedButtons } from 'react-native-paper';
-import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter, Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 
 import { authApi } from '@/api/auth';
-import { signupSchema, type SignupInput } from '@/lib/validation';
 import { getErrorMessage } from '@/lib/errors';
+import { signupSchema, type SignupInput } from '@/lib/validation';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -24,15 +24,20 @@ export default function SignupScreen() {
     handleSubmit,
     formState: { errors },
     setValue,
+    watch,
   } = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
+      firstName: '',
+      lastName: '',
+      phone: '',
       email: '',
       password: '',
-      displayName: '',
       portal: 'client',
     },
   });
+
+  const portal = watch('portal') ?? 'client';
 
   const onSubmit = (data: SignupInput): void => {
     void (async () => {
@@ -42,7 +47,6 @@ export default function SignupScreen() {
       try {
         await authApi.signup(data);
         setSuccess(true);
-        // In real app: navigate to OTP verification screen
         setTimeout(() => {
           router.replace('/login');
         }, 2000);
@@ -80,49 +84,82 @@ export default function SignupScreen() {
           </Text>
 
           <View style={styles.form}>
+            <SegmentedButtons
+              value={portal}
+              onValueChange={(newValue) => {
+                setValue('portal', newValue);
+              }}
+              buttons={[
+                { value: 'client', label: 'Client' },
+                { value: 'agency', label: 'Agence' },
+              ]}
+            />
+
             <Controller
               control={control}
-              name="portal"
-              render={({ field: { value } }) => (
-                <SegmentedButtons
-                  value={value}
-                  onValueChange={(newValue) => {
-                    setValue('portal', newValue as 'client' | 'agency');
-                  }}
-                  buttons={[
-                    {
-                      value: 'client',
-                      label: 'Client',
-                    },
-                    {
-                      value: 'agency',
-                      label: 'Agence',
-                    },
-                  ]}
-                />
+              name="firstName"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <>
+                  <TextInput
+                    label="Prénom"
+                    mode="outlined"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={!!errors.firstName}
+                    autoCapitalize="words"
+                  />
+                  {errors.firstName ? (
+                    <HelperText type="error" visible>
+                      {errors.firstName.message ?? ''}
+                    </HelperText>
+                  ) : null}
+                </>
               )}
             />
 
             <Controller
               control={control}
-              name="displayName"
+              name="lastName"
               render={({ field: { onChange, onBlur, value } }) => (
                 <>
                   <TextInput
-                    label="Nom complet"
+                    label="Nom"
                     mode="outlined"
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={!!errors.displayName}
+                    error={!!errors.lastName}
                     autoCapitalize="words"
                   />
-                  {errors.displayName && (
-                    <HelperText type="error" visible={!!errors.displayName}>
-                      {/* eslint-disable-next-line @typescript-eslint/no-unsafe-member-access */}
-                      {errors.displayName.message ?? ''}
+                  {errors.lastName ? (
+                    <HelperText type="error" visible>
+                      {errors.lastName.message ?? ''}
                     </HelperText>
-                  )}
+                  ) : null}
+                </>
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <>
+                  <TextInput
+                    label="Téléphone"
+                    mode="outlined"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={!!errors.phone}
+                    keyboardType="phone-pad"
+                  />
+                  {errors.phone ? (
+                    <HelperText type="error" visible>
+                      {errors.phone.message ?? ''}
+                    </HelperText>
+                  ) : null}
                 </>
               )}
             />
@@ -143,11 +180,11 @@ export default function SignupScreen() {
                     autoCapitalize="none"
                     autoComplete="email"
                   />
-                  {errors.email && (
-                    <HelperText type="error" visible={!!errors.email}>
+                  {errors.email ? (
+                    <HelperText type="error" visible>
                       {errors.email.message ?? ''}
                     </HelperText>
-                  )}
+                  ) : null}
                 </>
               )}
             />
@@ -167,20 +204,44 @@ export default function SignupScreen() {
                     secureTextEntry
                     autoCapitalize="none"
                   />
-                  {errors.password && (
-                    <HelperText type="error" visible={!!errors.password}>
+                  {errors.password ? (
+                    <HelperText type="error" visible>
                       {errors.password.message ?? ''}
                     </HelperText>
-                  )}
+                  ) : null}
                 </>
               )}
             />
 
-            {error && (
+            {portal === 'agency' ? (
+              <Controller
+                control={control}
+                name="agencyName"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <>
+                    <TextInput
+                      label="Nom de l'agence"
+                      mode="outlined"
+                      value={value ?? ''}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={!!errors.agencyName}
+                    />
+                    {errors.agencyName ? (
+                      <HelperText type="error" visible>
+                        {errors.agencyName.message ?? ''}
+                      </HelperText>
+                    ) : null}
+                  </>
+                )}
+              />
+            ) : null}
+
+            {error ? (
               <HelperText type="error" visible>
                 {error}
               </HelperText>
-            )}
+            ) : null}
 
             <Button
               mode="contained"
@@ -189,7 +250,7 @@ export default function SignupScreen() {
               disabled={isLoading}
               style={styles.button}
             >
-              S'inscrire
+              S&apos;inscrire
             </Button>
 
             <Link href="/login" asChild>

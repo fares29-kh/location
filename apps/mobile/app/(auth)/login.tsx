@@ -2,18 +2,18 @@
  * Login screen
  */
 
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Text, TextInput, Button, HelperText } from 'react-native-paper';
-import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter, Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, HelperText, Text, TextInput } from 'react-native-paper';
 
 import { authApi } from '@/api/auth';
-import { useAuthStore } from '@/stores/authStore';
+import { getErrorMessage } from '@/lib/errors';
 import { storage } from '@/lib/storage';
 import { loginSchema, type LoginInput } from '@/lib/validation';
-import { getErrorMessage } from '@/lib/errors';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function LoginScreen() {
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: '',
+      identifier: '',
       password: '',
     },
   });
@@ -39,11 +39,11 @@ export default function LoginScreen() {
       setError(null);
 
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-        const result = await authApi.login(data.email, data.password);
+        const identifier =
+          typeof data.identifier === 'string' ? data.identifier : String(data.identifier);
+        const result = await authApi.login(identifier, data.password);
 
         if (result.status === 'authenticated') {
-          // Mobile: tokens are in the response body
           if ('accessToken' in result && 'refreshToken' in result) {
             const { accessToken, refreshToken } = result;
             if (accessToken && refreshToken) {
@@ -78,26 +78,25 @@ export default function LoginScreen() {
           <View style={styles.form}>
             <Controller
               control={control}
-              name="email"
+              name="identifier"
               render={({ field: { onChange, onBlur, value } }) => (
                 <>
                   <TextInput
                     label="Email ou téléphone"
                     mode="outlined"
-                    value={value}
+                    value={typeof value === 'string' ? value : ''}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    error={!!errors.email}
+                    error={!!errors.identifier}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoComplete="email"
                   />
-                  {errors.email && (
-                    <HelperText type="error" visible={!!errors.email}>
-                      {/* eslint-disable-next-line @typescript-eslint/no-unsafe-member-access */}
-                      {errors.email.message ?? ''}
+                  {errors.identifier ? (
+                    <HelperText type="error" visible>
+                      {errors.identifier.message ?? ''}
                     </HelperText>
-                  )}
+                  ) : null}
                 </>
               )}
             />
@@ -118,20 +117,20 @@ export default function LoginScreen() {
                     autoCapitalize="none"
                     autoComplete="password"
                   />
-                  {errors.password && (
-                    <HelperText type="error" visible={!!errors.password}>
+                  {errors.password ? (
+                    <HelperText type="error" visible>
                       {errors.password.message ?? ''}
                     </HelperText>
-                  )}
+                  ) : null}
                 </>
               )}
             />
 
-            {error && (
+            {error ? (
               <HelperText type="error" visible>
                 {error}
               </HelperText>
-            )}
+            ) : null}
 
             <Button
               mode="contained"
@@ -144,7 +143,7 @@ export default function LoginScreen() {
             </Button>
 
             <Link href="/signup" asChild>
-              <Button mode="text">Pas encore de compte ? S'inscrire</Button>
+              <Button mode="text">Pas encore de compte ? S&apos;inscrire</Button>
             </Link>
           </View>
         </View>
