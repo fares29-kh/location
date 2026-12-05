@@ -4,7 +4,7 @@ Application mobile iOS/Android pour DriveTN, plateforme de location de voitures 
 
 ## Stack Technique
 
-- **Expo SDK 52** avec Expo Router 4 (file-based routing)
+- **Expo SDK 58** avec Expo Router (file-based routing) — compatible Expo Go SDK 58
 - **React Native Paper** (Material Design)
 - **TanStack Query v5** (server state management)
 - **Zustand** (UI state management)
