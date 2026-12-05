@@ -5,7 +5,20 @@ module.exports = {
     'scope-enum': [
       2,
       'always',
-      ['api', 'web', 'worker', 'ui', 'types', 'config', 'docker', 'ci', 'deps', 'docs', 'repo'],
+      [
+        'api',
+        'web',
+        'mobile',
+        'worker',
+        'ui',
+        'types',
+        'config',
+        'docker',
+        'ci',
+        'deps',
+        'docs',
+        'repo',
+      ],
     ],
   },
 };
